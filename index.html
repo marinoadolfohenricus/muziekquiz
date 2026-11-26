@@ -18,6 +18,10 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,Arial,sans-seri
 .wrap{max-width:1180px;margin:0 auto;padding-block:20px 40px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 h1{font:400 clamp(32px,6vw,48px)/1.05 "Bowlby One",Impact,sans-serif;letter-spacing:-.01em;margin:0 0 4px}
 .sub{color:var(--mute);margin:0 0 18px}
+.regels{background:var(--panel);border-radius:14px;padding:10px 16px;margin:0 0 18px}
+.regels summary{cursor:pointer;font-weight:800;color:var(--gold);min-height:28px}
+.regels ol{margin:8px 0 4px;padding-left:22px}
+.regels li{margin:4px 0}
 .grid{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:860px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
 .disc{position:relative;aspect-ratio:1;max-width:460px;margin:0 auto;width:100%}
@@ -66,6 +70,15 @@ h2{font-size:18px;margin:0 0 10px}
 <div class="wrap">
 <h1>Muziekquiz</h1>
 <p class="sub">Draai het genre, laat het fragment horen, gooi de vraag. Wie het eerst 20 fiches heeft, wint.</p>
+<details class="regels"><summary>Zo speel je (geen kaarten nodig)</summary>
+<ol>
+<li>Leg de telefoon midden op tafel. De app is de quizmaster, dus niemand hoeft de vragen voor te lezen.</li>
+<li>Wie aan de beurt is, draait het genre (of gooit de D12 en tikt het getal aan).</li>
+<li>Tik op <b>Speel fragment</b>. Iedereen hoort het nummer, de titel staat niet in beeld.</li>
+<li>Gooi de vraag met de D4 of tik op <b>Gooi</b>. De vraag verschijnt, het antwoord blijft verborgen.</li>
+<li>Geef hardop je antwoord. Daarna tikt iemand op <b>Toon antwoord</b>. Goed? Tik op +fiches bij je naam.</li>
+<li>Tik op <b>Volgende speler</b>. Wie het eerst 20 fiches heeft, wint.</li>
+</ol></details>
 <div class="grid">
  <div>
   <div class="disc"><div class="pin"></div><svg viewBox="-110 -110 220 220" id="disc"><g id="rot"></g></svg></div>
