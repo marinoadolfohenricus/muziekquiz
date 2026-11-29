@@ -341,7 +341,7 @@ function spelers() {
   document.getElementById('win').innerHTML = w.length ? `<div class="win">${esc(w.map(p => p.n).join(' en '))}: ${DOEL} punten. Gewonnen!</div>` : '';
 }
 document.getElementById('next').onclick = () => { stop(); toonStand(); st.cur = (st.cur + 1) % st.spelers.length; st.genre = 0; st.vraag = 0; st.gekregen = []; zetLbl(); kaart(); spelers(); bewaar(); };
-document.getElementById('addp').onclick = () => { if (st.spelers.length < 8) { st.spelers.push({n:`Speler ${st.spelers.length+1}`, f:0}); spelers(); bewaar(); } };
+document.getElementById('addp').onclick = () => { if (st.spelers.length < 10) { st.spelers.push({n:`Speler ${st.spelers.length+1}`, f:0}); spelers(); bewaar(); } };
 document.getElementById('reset').onclick = () => { stop(); st.spelers.forEach(p => p.f = 0); st.cur = 0; st.genre = 0; st.vraag = 0; st.gekregen = []; zetLbl(); kaart(); spelers(); bewaar(); };
 rot.style.transform = `rotate(${st.rot || 0}deg)`;
 zetLbl(); kaart(); spelers();
