@@ -135,7 +135,7 @@ const zetLbl = t => { lbl.textContent = t || (st.genre ? G[st.genre-1].naam.toUp
 
 document.getElementById('chips').innerHTML = G.map(g => `<button class="chip" style="background:${g.kleur}" data-g="${g.n}" aria-label="${esc(g.naam)}">${g.n}</button>`).join('');
 
-let timer = 0;
+let timer = 0, ronde = 0, geklokt = '';
 // Geluid van het rad: een tik bij elk vak dat voorbijkomt, een belletje als het stilstaat.
 let ac = null, tikLoop = 0;
 function geluid() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (ac.state === 'suspended') ac.resume(); return ac; }
@@ -165,15 +165,15 @@ function draaiGeluid(ms) {
   tikLoop = requestAnimationFrame(stap);
 }
 function kies(n, draai) {
-  stop();
+  stop(); ronde++;
   st.genre = n; st.vraag = 1 + Math.floor(Math.random()*4); st.toon = false; st.gekregen = [];
   const doel = -(n-1)*seg;
   if (draai) { const nu = st.rot; st.rot = doel - 360*5 + 360*Math.ceil((nu - doel)/360); } else st.rot = doel;
   rot.style.transform = `rotate(${st.rot}deg)`;
   if (draai) draaiGeluid(2150);
   clearTimeout(timer);
-  if (draai) { zetLbl('...'); document.getElementById('card').innerHTML = '<p class="empty">De plaat draait...</p>'; timer = setTimeout(() => { zetLbl(); kaart(); spelers(); startKlok(); }, 2150); }
-  else { zetLbl(); kaart(); spelers(); startKlok(); }
+  if (draai) { zetLbl('...'); document.getElementById('card').innerHTML = '<p class="empty">De plaat draait...</p>'; timer = setTimeout(() => { zetLbl(); kaart(); spelers(); }, 2150); }
+  else { zetLbl(); kaart(); spelers(); }
 }
 document.getElementById('spin').onclick = () => kies(1 + Math.floor(Math.random()*G.length), true);
 document.getElementById('chips').onclick = e => { const b = e.target.closest('.chip'); if (b) kies(+b.dataset.g, false); };
@@ -193,9 +193,19 @@ function startKlok() {
   klokId = setInterval(() => {
     rest--;
     if (rest > 0 && rest <= 3) zoem();
-    if (rest <= 0) { clearInterval(klokId); klokId = 0; gong(); const e = document.getElementById('klok'); if (e) e.dataset.klaar = '1'; }
+    if (rest <= 0) { clearInterval(klokId); klokId = 0; au.pause(); kaart(); gong(); setTimeout(() => zeg('Stoppen!'), 400); const e = document.getElementById('klok'); if (e) e.dataset.klaar = '1'; }
     toonKlok();
   }, 1000);
+}
+// Stem (Web Speech): altijd expliciet een Nederlandse stem kiezen, niet alleen lang zetten.
+let nlStem = null;
+function kiesStem() { const v = speechSynthesis.getVoices(); nlStem = v.find(x => x.lang === 'nl-NL') || v.find(x => /^nl/i.test(x.lang)) || null; }
+if ('speechSynthesis' in window) { kiesStem(); speechSynthesis.onvoiceschanged = kiesStem; let n = 0; const p = setInterval(() => { if (nlStem || ++n > 20) clearInterval(p); else kiesStem(); }, 250); }
+function zeg(tekst) {
+  if (!('speechSynthesis' in window)) return;
+  if (!nlStem) kiesStem();
+  const u = new SpeechSynthesisUtterance(tekst); u.lang = 'nl-NL'; if (nlStem) u.voice = nlStem; u.rate = 1; u.volume = 1;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 function zoem() {
   const c = geluid(); if (!c) return;
@@ -234,13 +244,13 @@ function kaart() {
   }
   el.innerHTML = h;
   toonKlok();
-  el.querySelectorAll('.d4 button').forEach(b => b.onclick = () => { st.vraag = b.dataset.v === 'r' ? 1 + Math.floor(Math.random()*4) : +b.dataset.v; st.toon = false; st.gekregen = []; kaart(); spelers(); startKlok(); });
+  el.querySelectorAll('.d4 button').forEach(b => b.onclick = () => { st.vraag = b.dataset.v === 'r' ? 1 + Math.floor(Math.random()*4) : +b.dataset.v; st.toon = false; st.gekregen = []; kaart(); spelers(); });
   const tb = el.querySelector('#toon'); if (tb) tb.onclick = () => { stopKlok(); st.toon = true; kaart(); };
   el.querySelector('#play').onclick = () => {
     if (!k.fragment) { fout = true; kaart(); return; }
     if (huidig === k.fragment && !au.paused) { au.pause(); kaart(); return; }
     if (huidig !== k.fragment) { au.src = k.fragment; huidig = k.fragment; }
-    au.play().then(() => { fout = false; kaart(); }).catch(() => { fout = true; kaart(); });
+    au.play().then(() => { fout = false; kaart(); const sl = ronde + '-' + st.vraag; if (geklokt !== sl && !st.toon) { geklokt = sl; startKlok(); } }).catch(() => { fout = true; kaart(); });
   };
 }
 
