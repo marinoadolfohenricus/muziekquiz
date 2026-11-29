@@ -339,7 +339,7 @@ function spelers() {
   const el = document.getElementById('pls');
   el.innerHTML = st.spelers.map((p, i) => `<div class="pl ${i === st.cur ? 'cur' : ''}"><input id="sp${i}" value="${esc(p.n)}" aria-label="Naam speler ${i+1}"><span class="cnt">${p.f}</span><button class="add" data-i="${i}" ${!st.vraag || st.gekregen.includes(i) ? 'disabled' : ''}>+${st.vraag ? FICHES[st.vraag] : ''}</button>${st.vraag === 6 ? `<button class="add bon" data-i="${i}" ${st.gekregen.includes('b' + i) ? 'disabled' : ''}>+${BONUS} bonus</button>` : ''}</div>`).join('');
   el.querySelectorAll('input').forEach((inp, i) => inp.onchange = () => { st.spelers[i].n = inp.value || `Speler ${i+1}`; bewaar(); spelers(); });
-  el.querySelectorAll('.add').forEach(b => b.onclick = () => { const i = +b.dataset.i, bon = b.classList.contains('bon'); st.spelers[i].f += bon ? BONUS : FICHES[st.vraag]; st.gekregen.push(bon ? 'b' + i : i); bewaar(); spelers(); });
+  el.querySelectorAll('.add').forEach(b => b.onclick = () => { stopKlok(); const ke = document.getElementById('klok'); if (ke) { delete ke.dataset.klaar; ke.textContent = ''; } const i = +b.dataset.i, bon = b.classList.contains('bon'); st.spelers[i].f += bon ? BONUS : FICHES[st.vraag]; st.gekregen.push(bon ? 'b' + i : i); bewaar(); spelers(); });
   const w = st.spelers.filter(p => p.f >= DOEL);
   document.getElementById('win').innerHTML = w.length ? `<div class="win">${esc(w.map(p => p.n).join(' en '))}: ${DOEL} punten. Gewonnen!</div>` : '';
 }
