@@ -63,6 +63,9 @@ h2{font-size:18px;margin:0 0 10px}
 .add{background:transparent;border:2px solid var(--gold);color:var(--gold);border-radius:10px;font:800 15px Figtree,sans-serif;padding:6px 10px;cursor:pointer;min-height:40px;min-width:48px;white-space:nowrap}
 .add:disabled{opacity:.25;cursor:default}
 .win{background:var(--gold);color:#1b1404;border-radius:12px;padding:10px 14px;font-weight:800;margin-top:10px}
+
+.klok{float:right;min-width:2.2em;text-align:center;font:700 2rem/1 'Bowlby One',Impact,sans-serif;color:var(--c,#ffc83d)}
+.klok.laatste{color:#ff4d4d}
 @media(prefers-reduced-motion:reduce){#rot{transition:none}}
 </style>
 
@@ -169,8 +172,8 @@ function kies(n, draai) {
   rot.style.transform = `rotate(${st.rot}deg)`;
   if (draai) draaiGeluid(2150);
   clearTimeout(timer);
-  if (draai) { zetLbl('...'); document.getElementById('card').innerHTML = '<p class="empty">De plaat draait...</p>'; timer = setTimeout(() => { zetLbl(); kaart(); spelers(); }, 2150); }
-  else { zetLbl(); kaart(); spelers(); }
+  if (draai) { zetLbl('...'); document.getElementById('card').innerHTML = '<p class="empty">De plaat draait...</p>'; timer = setTimeout(() => { zetLbl(); kaart(); spelers(); startKlok(); }, 2150); }
+  else { zetLbl(); kaart(); spelers(); startKlok(); }
 }
 document.getElementById('spin').onclick = () => kies(1 + Math.floor(Math.random()*G.length), true);
 document.getElementById('chips').onclick = e => { const b = e.target.closest('.chip'); if (b) kies(+b.dataset.g, false); };
@@ -180,7 +183,34 @@ const PAUZE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="1
 const au = new Audio(); au.preload = 'none';
 let huidig = '', fout = false;
 au.onended = () => kaart();
-const stop = () => { au.pause(); fout = false; };
+const stop = () => { au.pause(); fout = false; stopKlok(); };
+// Bedenktijd: 10 seconden, de laatste 3 met een zoemer, dan een gong.
+const BEDENK = 10; let rest = 0, klokId = 0;
+function stopKlok() { clearInterval(klokId); klokId = 0; rest = 0; toonKlok(); }
+function toonKlok() { const e = document.getElementById('klok'); if (!e) return; e.textContent = rest > 0 ? rest : (klokId === 0 && e.dataset.klaar ? 'Tijd!' : ''); e.className = 'klok' + (rest > 0 && rest <= 3 ? ' laatste' : ''); }
+function startKlok() {
+  clearInterval(klokId); rest = BEDENK; toonKlok();
+  klokId = setInterval(() => {
+    rest--;
+    if (rest > 0 && rest <= 3) zoem();
+    if (rest <= 0) { clearInterval(klokId); klokId = 0; gong(); const e = document.getElementById('klok'); if (e) e.dataset.klaar = '1'; }
+    toonKlok();
+  }, 1000);
+}
+function zoem() {
+  const c = geluid(); if (!c) return;
+  const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+  o.type = 'sawtooth'; o.frequency.value = 180;
+  g.gain.setValueAtTime(.2, t); g.gain.setValueAtTime(.2, t + .3); g.gain.exponentialRampToValueAtTime(.001, t + .38);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + .4);
+}
+function gong() {
+  const c = geluid(); if (!c) return;
+  const t = c.currentTime;
+  [[98, .35], [196, .18], [277, .1], [415, .06]].forEach(([f, v]) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + 3.5);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 3.6); });
+}
 function kaart() {
   const el = document.getElementById('card');
   if (!st.genre) { el.style.setProperty('--c', '#ffc83d'); el.innerHTML = '<p class="empty">Draai of tik een genre om te beginnen.</p>'; return; }
@@ -198,13 +228,14 @@ function kaart() {
     if (q === 2) { t = 'Hoe heet dit nummer?'; ant = k.nummer; }
     if (q === 3) { t = k.weetje; opts = `<ul class="opts">${k.opties.map((o, i) => `<li><b>${'ABC'[i]}</b>${esc(o)}</li>`).join('')}</ul>`; ant = k.goed + ': ' + k.opties['ABC'.indexOf(k.goed)]; }
     if (q === 4) { t = `Neurie of zing een ander nummer van ${k.artiest}.`; ant = 'Bijvoorbeeld: ' + k.voorbeelden.join(', '); }
-    h += `<div class="q"><p class="qt">${esc(t)}</p>${opts}<span class="fi">${q} fiche${q > 1 ? 's' : ''}</span>${q === 4 ? ' <span class="hint">Wie het raadt, krijgt ze ook.</span>' : ''}`;
+    h += `<div class="q"><div id="klok" class="klok"></div><p class="qt">${esc(t)}</p>${opts}<span class="fi">${q} fiche${q > 1 ? 's' : ''}</span>${q === 4 ? ' <span class="hint">Wie het raadt, krijgt ze ook.</span>' : ''}`;
     h += st.toon ? `<div class="ans">${esc(ant)}</div>` : '<div class="row" style="margin-top:12px"><button class="btn ghost" id="toon">Toon antwoord</button></div>';
     h += '</div>';
   }
   el.innerHTML = h;
-  el.querySelectorAll('.d4 button').forEach(b => b.onclick = () => { st.vraag = b.dataset.v === 'r' ? 1 + Math.floor(Math.random()*4) : +b.dataset.v; st.toon = false; st.gekregen = []; kaart(); spelers(); });
-  const tb = el.querySelector('#toon'); if (tb) tb.onclick = () => { st.toon = true; kaart(); };
+  toonKlok();
+  el.querySelectorAll('.d4 button').forEach(b => b.onclick = () => { st.vraag = b.dataset.v === 'r' ? 1 + Math.floor(Math.random()*4) : +b.dataset.v; st.toon = false; st.gekregen = []; kaart(); spelers(); startKlok(); });
+  const tb = el.querySelector('#toon'); if (tb) tb.onclick = () => { stopKlok(); st.toon = true; kaart(); };
   el.querySelector('#play').onclick = () => {
     if (!k.fragment) { fout = true; kaart(); return; }
     if (huidig === k.fragment && !au.paused) { au.pause(); kaart(); return; }
