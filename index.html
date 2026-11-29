@@ -193,7 +193,7 @@ function startKlok() {
   klokId = setInterval(() => {
     rest--;
     if (rest > 0 && rest <= 3) zoem();
-    if (rest <= 0) { clearInterval(klokId); klokId = 0; au.pause(); kaart(); gong(); setTimeout(() => zeg('Stoppen!'), 400); const e = document.getElementById('klok'); if (e) e.dataset.klaar = '1'; }
+    if (rest <= 0) { clearInterval(klokId); klokId = 0; au.pause(); kaart(); gong(); setTimeout(grap, 400); const e = document.getElementById('klok'); if (e) e.dataset.klaar = '1'; }
     toonKlok();
   }, 1000);
 }
@@ -201,11 +201,30 @@ function startKlok() {
 let nlStem = null;
 function kiesStem() { const v = speechSynthesis.getVoices(); nlStem = v.find(x => x.lang === 'nl-NL') || v.find(x => /^nl/i.test(x.lang)) || null; }
 if ('speechSynthesis' in window) { kiesStem(); speechSynthesis.onvoiceschanged = kiesStem; let n = 0; const p = setInterval(() => { if (nlStem || ++n > 20) clearInterval(p); else kiesStem(); }, 250); }
-function zeg(tekst) {
+function zeg(tekst, hoogte = 1, tempo = 1) {
   if (!('speechSynthesis' in window)) return;
   if (!nlStem) kiesStem();
-  const u = new SpeechSynthesisUtterance(tekst); u.lang = 'nl-NL'; if (nlStem) u.voice = nlStem; u.rate = 1; u.volume = 1;
+  const u = new SpeechSynthesisUtterance(tekst); u.lang = 'nl-NL'; if (nlStem) u.voice = nlStem; u.rate = tempo; u.pitch = hoogte; u.volume = 1;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+const GRAPPEN = [
+  'Stoppen! Pennen neer, handen omhoog, niemand beweegt!',
+  'Hoppa, tijd is op! Zelfs André Hazes had dit sneller geweten.',
+  'Stoppen! Dit was geen nadenken meer, dit was een dutje.',
+  'Ho ho ho! Stop! De jury heeft genoeg geleden.',
+  'Tijd! Ik hoorde de radertjes kraken tot hier.',
+  'Stoppen! Mijn oma had dit al geraden, en die is doof.',
+  'Afgelopen! Leg die hersenen maar even in de koelkast.',
+  'Stop stop stop! Het antwoord is vertrokken met de laatste bus.',
+  'Stoppen! Wie nu nog praat, moet het refrein zingen.',
+  'Tijd is op! Applaus voor de poging, niet voor het resultaat.'
+];
+let laatsteGrap = -1;
+function grap() {
+  let i; do { i = Math.floor(Math.random()*GRAPPEN.length); } while (i === laatsteGrap && GRAPPEN.length > 1);
+  laatsteGrap = i;
+  const toon = [[1, 1], [1.8, 1.15], [0.4, 0.85], [1.4, 1.3], [0.7, 0.8]][Math.floor(Math.random()*5)];
+  zeg(GRAPPEN[i], toon[0], toon[1]);
 }
 function zoem() {
   const c = geluid(); if (!c) return;
