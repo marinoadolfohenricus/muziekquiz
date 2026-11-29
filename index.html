@@ -163,7 +163,7 @@ function draaiGeluid(ms) {
 }
 function kies(n, draai) {
   stop();
-  st.genre = n; st.vraag = 0; st.toon = false; st.gekregen = [];
+  st.genre = n; st.vraag = 1 + Math.floor(Math.random()*4); st.toon = false; st.gekregen = [];
   const doel = -(n-1)*seg;
   if (draai) { const nu = st.rot; st.rot = doel - 360*5 + 360*Math.ceil((nu - doel)/360); } else st.rot = doel;
   rot.style.transform = `rotate(${st.rot}deg)`;
