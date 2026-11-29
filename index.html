@@ -66,6 +66,12 @@ h2{font-size:18px;margin:0 0 10px}
 
 .klok{float:right;min-width:2.2em;text-align:center;font:700 2rem/1 'Bowlby One',Impact,sans-serif;color:var(--c,#ffc83d)}
 .klok.laatste{color:#ff4d4d}
+#stand{position:fixed;inset:0;background:#0b090fe6;display:grid;place-items:center;z-index:50;padding:16px}
+#stand[hidden]{display:none}
+.standkaart{background:#15111c;border:2px solid #ffc83d;border-radius:20px;padding:24px 28px;min-width:min(420px,100%)}
+.standkaart h2{margin:0 0 14px;font:400 2rem 'Bowlby One',Impact,sans-serif;color:#ffc83d;text-align:center}
+.standrij{display:flex;justify-content:space-between;gap:24px;font:700 1.5rem Figtree,sans-serif;color:#f6f1ea;padding:6px 0;border-bottom:1px solid #ffffff22}
+.standrij.top{color:#ffc83d}
 @media(prefers-reduced-motion:reduce){#rot{transition:none}}
 </style>
 
@@ -304,6 +310,28 @@ function kaart() {
   };
 }
 
+// Tussenstand na elke ronde: 5 seconden in beeld, stem noemt de koploper en beurt de laatste op.
+const OPSTEKERS = [
+  n => `${n}, kop op! Ook André Hazes begon onderaan.`,
+  n => `${n}, niet getreurd, de beste nummers komen altijd aan het eind.`,
+  n => `${n}, rustig aan, jij bent gewoon aan het opwarmen.`,
+  n => `${n}, onthoud: elke rockster begon ooit in een garage.`,
+  n => `${n}, het refrein moet nog komen. Zet hem op!`
+];
+let standId = 0;
+function toonStand() {
+  const lijst = st.spelers.map(p => ({n: p.n, f: p.f})).sort((a, b) => b.f - a.f);
+  let el = document.getElementById('stand');
+  if (!el) { el = document.createElement('div'); el.id = 'stand'; document.body.appendChild(el); el.onclick = () => el.hidden = true; }
+  el.innerHTML = `<div class="standkaart"><h2>Tussenstand</h2>${lijst.map((p, i) => `<div class="standrij${i === 0 && p.f > 0 ? ' top' : ''}"><span>${i + 1}. ${esc(p.n)}</span><b>${p.f}</b></div>`).join('')}</div>`;
+  el.hidden = false; clearTimeout(standId); standId = setTimeout(() => el.hidden = true, 5000);
+  const hoog = lijst[0], laag = lijst[lijst.length - 1];
+  if (hoog.f === 0) return;
+  const koplopers = lijst.filter(p => p.f === hoog.f).map(p => p.n);
+  let tekst = koplopers.length > 1 ? `${koplopers.join(' en ')} staan samen bovenaan met ${hoog.f} punten.` : `${hoog.n} staat bovenaan met ${hoog.f} punten!`;
+  if (laag.f < hoog.f) tekst += ' ' + OPSTEKERS[Math.floor(Math.random() * OPSTEKERS.length)](laag.n);
+  zeg(tekst);
+}
 function spelers() {
   const el = document.getElementById('pls');
   el.innerHTML = st.spelers.map((p, i) => `<div class="pl ${i === st.cur ? 'cur' : ''}"><input id="sp${i}" value="${esc(p.n)}" aria-label="Naam speler ${i+1}"><span class="cnt">${p.f}</span><button class="add" data-i="${i}" ${!st.vraag || st.gekregen.includes(i) ? 'disabled' : ''}>+${st.vraag ? FICHES[st.vraag] : ''}</button>${st.vraag === 6 ? `<button class="add bon" data-i="${i}" ${st.gekregen.includes('b' + i) ? 'disabled' : ''}>+${BONUS} bonus</button>` : ''}</div>`).join('');
@@ -312,7 +340,7 @@ function spelers() {
   const w = st.spelers.filter(p => p.f >= DOEL);
   document.getElementById('win').innerHTML = w.length ? `<div class="win">${esc(w.map(p => p.n).join(' en '))}: ${DOEL} punten. Gewonnen!</div>` : '';
 }
-document.getElementById('next').onclick = () => { stop(); st.cur = (st.cur + 1) % st.spelers.length; st.genre = 0; st.vraag = 0; st.gekregen = []; zetLbl(); kaart(); spelers(); bewaar(); };
+document.getElementById('next').onclick = () => { stop(); toonStand(); st.cur = (st.cur + 1) % st.spelers.length; st.genre = 0; st.vraag = 0; st.gekregen = []; zetLbl(); kaart(); spelers(); bewaar(); };
 document.getElementById('addp').onclick = () => { if (st.spelers.length < 8) { st.spelers.push({n:`Speler ${st.spelers.length+1}`, f:0}); spelers(); bewaar(); } };
 document.getElementById('reset').onclick = () => { stop(); st.spelers.forEach(p => p.f = 0); st.cur = 0; st.genre = 0; st.vraag = 0; st.gekregen = []; zetLbl(); kaart(); spelers(); bewaar(); };
 rot.style.transform = `rotate(${st.rot || 0}deg)`;
