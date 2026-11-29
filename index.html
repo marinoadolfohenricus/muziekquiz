@@ -223,7 +223,10 @@ const BEDENK = 10; let rest = 0, klokId = 0;
 function stopKlok() { clearInterval(klokId); klokId = 0; rest = 0; toonKlok(); }
 function toonKlok() { const e = document.getElementById('klok'); if (!e) return; e.textContent = rest > 0 ? rest : (klokId === 0 && e.dataset.klaar ? 'Tijd!' : ''); e.className = 'klok' + (rest > 0 && rest <= 3 ? ' laatste' : ''); }
 function startKlok() {
-  clearInterval(klokId); rest = BEDENK; toonKlok();
+  clearInterval(klokId); rest = BEDENK; toonKlok(); loopKlok();
+}
+function loopKlok() {
+  clearInterval(klokId);
   klokId = setInterval(() => {
     rest--;
     if (rest > 0 && rest <= 3) zoem();
@@ -304,9 +307,9 @@ function kaart() {
   const tb = el.querySelector('#toon'); if (tb) tb.onclick = () => { stopKlok(); st.toon = true; kaart(); };
   el.querySelector('#play').onclick = () => {
     if (!k.fragment) { if (k.laden) return; fout = true; kaart(); return; }
-    if (huidig === k.fragment && !au.paused) { au.pause(); kaart(); return; }
+    if (huidig === k.fragment && !au.paused) { au.pause(); clearInterval(klokId); klokId = 0; kaart(); return; }
     if (huidig !== k.fragment) { au.src = k.fragment; huidig = k.fragment; }
-    au.play().then(() => { fout = false; kaart(); const sl = ronde + '-' + st.vraag; if (geklokt !== sl && !st.toon) { geklokt = sl; startKlok(); } }).catch(() => { fout = true; kaart(); });
+    au.play().then(() => { fout = false; kaart(); const sl = ronde + '-' + st.vraag; if (geklokt !== sl && !st.toon) { geklokt = sl; startKlok(); } else if (geklokt === sl && rest > 0 && !klokId && !st.toon) loopKlok(); }).catch(() => { fout = true; kaart(); });
   };
 }
 
