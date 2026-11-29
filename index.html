@@ -227,7 +227,7 @@ function startKlok() {
   klokId = setInterval(() => {
     rest--;
     if (rest > 0 && rest <= 3) zoem();
-    if (rest <= 0) { clearInterval(klokId); klokId = 0; au.pause(); kaart(); gong(); setTimeout(grap, 400); const e = document.getElementById('klok'); if (e) e.dataset.klaar = '1'; }
+    if (rest <= 0) { clearInterval(klokId); klokId = 0; au.pause(); st.toon = true; kaart(); gong(); setTimeout(grap, 400); const e = document.getElementById('klok'); if (e) e.dataset.klaar = '1'; }
     toonKlok();
   }, 1000);
 }
